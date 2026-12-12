@@ -20,8 +20,8 @@ from transformers.utils.deprecation import deprecate_kwarg
 from transformers.utils.generic import merge_with_config_defaults
 from transformers.utils.output_capturing import capture_outputs
 
+from gptqmodel_torch.llama_layers import LlamaRMSNorm
 from gptqmodel_torch.nn import apply_rotary as _rotate
-from gptqmodel_torch.nn import rms_norm
 from gptqmodel_torch.telechat import telechat_rotary
 
 from ...dispatch import is_dispatch_cache
@@ -29,14 +29,8 @@ from ..model_entry import TypedPreTrainedModel
 from .configuration_telechat2 import Telechat2Config
 
 
-class MixedFusedRMSNorm(nn.Module):
-    def __init__(self, size, eps):
-        super().__init__()
-        self.weight = nn.Parameter(torch.ones(size))
-        self.variance_epsilon = eps
-
-    def forward(self, hidden_states):
-        return self.weight * rms_norm(hidden_states, self.variance_epsilon)
+class MixedFusedRMSNorm(LlamaRMSNorm):
+    pass
 
 
 class RotaryEmbedding(nn.Module):

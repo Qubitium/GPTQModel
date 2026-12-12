@@ -14,7 +14,7 @@ from transformers.generation import GenerationMixin
 from transformers.utils import logging
 from transformers.utils.deprecation import deprecate_kwarg
 
-from gptqmodel_torch.nn import rms_norm_with_float32_gain
+from gptqmodel_torch.llama_layers import Float32GainRMSNorm
 
 from ..model_entry import TypedPreTrainedModel
 from ..native.qwen3_5.modeling_qwen3_5 import Qwen3_5ForCausalLM
@@ -30,14 +30,9 @@ class SquaredReLU(nn.Module):
         return torch.relu(x).square()
 
 
-class RMSNorm(nn.Module):
+class RMSNorm(Float32GainRMSNorm):
     def __init__(self, hidden_size, eps=1e-5):
-        super().__init__()
-        self.weight = nn.Parameter(torch.ones(hidden_size))
-        self.eps = eps
-
-    def forward(self, x):
-        return rms_norm_with_float32_gain(x, self.weight.float(), self.eps)
+        super().__init__(hidden_size, eps)
 
 
 class ZDTaichu5_0_ForConditionalGeneration(TypedPreTrainedModel, GenerationMixin):
