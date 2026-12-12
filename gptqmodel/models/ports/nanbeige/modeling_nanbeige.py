@@ -1172,10 +1172,7 @@ class NanbeigeModel(NanbeigePreTrainedModel):
         return [(layer_idx, None) for layer_idx in range(len(self.layers))]
 
     def _get_layer_num_residual_streams(self, layer_idx: int) -> int:
-        layer = self.layers[layer_idx]
-        if hasattr(layer, "get_num_residual_streams"):
-            return layer.get_num_residual_streams()
-        return self.config.residual_streams
+        return self.layers[layer_idx].num_residual_streams
 
     def _convert_hyper_connection_streams(self, hidden_states: torch.Tensor, target_layer_idx: int) -> torch.Tensor:
         return NanbeigeHyperConnectionModule.convert_stream_count(
