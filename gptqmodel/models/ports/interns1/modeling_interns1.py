@@ -40,7 +40,7 @@ from transformers.utils.generic import merge_with_config_defaults
 from transformers.utils.output_capturing import capture_outputs
 
 from gptqmodel_torch.activations import ACT2FN
-from gptqmodel_torch.llama_layers import LlamaRMSNorm
+from gptqmodel_torch.llama_layers import LlamaRMSNorm, TwoProjectionMLP
 from gptqmodel_torch.router_loss import masked_load_balancing_loss as load_balancing_loss_func
 
 from ..model_entry import TypedPreTrainedModel
@@ -321,19 +321,11 @@ class InternS1VisionEmbeddings(nn.Module):
         return embeddings, (patch_height, patch_width)
 
 
-class InternS1VisionMLP(nn.Module):
+class InternS1VisionMLP(TwoProjectionMLP):
     def __init__(self, config):
-        super().__init__()
+        super().__init__(config.hidden_size, config.intermediate_size, bias=True, linear=nn.Linear)
         self.config = config
-        self.activation_fn = ACT2FN[config.hidden_act]
-        self.up = nn.Linear(config.hidden_size, config.intermediate_size)
-        self.down = nn.Linear(config.intermediate_size, config.hidden_size)
-
-    def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
-        hidden_states = self.up(hidden_states)
-        hidden_states = self.activation_fn(hidden_states)
-        hidden_states = self.down(hidden_states)
-        return hidden_states
+        self.act_fn = ACT2FN[config.hidden_act]
 
 
 NORM2FN = {"layer_norm": nn.LayerNorm, "rms_norm": InternS1VisionRMSNorm}
