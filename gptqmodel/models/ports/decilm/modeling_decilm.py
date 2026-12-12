@@ -32,7 +32,7 @@ from transformers.utils.output_capturing import capture_outputs
 from gptqmodel_torch.activations import ACT2FN
 from gptqmodel_torch.attention import eager_gqa_forward as eager_attention_forward
 from gptqmodel_torch.deci_sink import nas_attention_mask, rerotate
-from gptqmodel_torch.nn import rms_norm
+from gptqmodel_torch.llama_layers import LlamaRMSNorm
 from gptqmodel_torch.nn import rotate_half as rotate_half
 
 from ...dispatch import is_dispatch_cache
@@ -217,14 +217,8 @@ class _PagedDeciLMCache:
             request.model_state[name] = layer
 
 
-class DeciLMRMSNorm(nn.Module):
-    def __init__(self, size, eps):
-        super().__init__()
-        self.weight = nn.Parameter(torch.ones(size))
-        self.variance_epsilon = eps
-
-    def forward(self, x):
-        return self.weight * rms_norm(x, self.variance_epsilon)
+class DeciLMRMSNorm(LlamaRMSNorm):
+    pass
 
 
 class DeciLMMLP(nn.Module):

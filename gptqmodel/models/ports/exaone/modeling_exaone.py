@@ -25,7 +25,8 @@ from transformers.utils.output_capturing import capture_outputs
 
 from gptqmodel_torch.activations import ACT2FN
 from gptqmodel_torch.attention import expanded_eager_attention as eager_attention_forward
-from gptqmodel_torch.nn import apply_rotary_pos_emb, rms_norm
+from gptqmodel_torch.llama_layers import LlamaRMSNorm
+from gptqmodel_torch.nn import apply_rotary_pos_emb
 
 from ...dispatch import is_dispatch_cache
 from ..model_entry import TypedPreTrainedModel
@@ -73,14 +74,8 @@ def _rollback_cache_on_error(forward):
     return wrapped
 
 
-class ExaoneRMSNorm(nn.Module):
-    def __init__(self, hidden_size, eps=1e-6):
-        super().__init__()
-        self.eps = eps
-        self.weight = nn.Parameter(torch.ones(hidden_size))
-
-    def forward(self, hidden_states):
-        return self.weight * rms_norm(hidden_states, self.eps)
+class ExaoneRMSNorm(LlamaRMSNorm):
+    pass
 
 
 class ExaoneRotaryEmbedding(nn.Module):

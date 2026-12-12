@@ -24,8 +24,7 @@ from transformers.utils.output_capturing import capture_outputs
 from gptqmodel.models.ports.model_entry import TypedPreTrainedModel
 from gptqmodel.models.ports.ricursive.configuration_ricursive import RicursiveConfig
 from gptqmodel_torch.attention import expand_grouped_kv as repeat_kv
-from gptqmodel_torch.llama_layers import clamped_glu
-from gptqmodel_torch.nn import rms_norm
+from gptqmodel_torch.llama_layers import LlamaRMSNorm, clamped_glu
 from gptqmodel_torch.ricursive import ripple_attention_gate, ripple_rotary, ripple_value_input
 
 
@@ -34,14 +33,8 @@ def _new_default_cache(config: RicursiveConfig) -> DynamicCache:
     return DynamicCache(config=config)
 
 
-class RicursiveRMSNorm(nn.Module):
-    def __init__(self, hidden_size: int, eps: float = 1e-6):
-        super().__init__()
-        self.weight = nn.Parameter(torch.ones(hidden_size))
-        self.eps = eps
-
-    def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
-        return self.weight * rms_norm(hidden_states, self.eps)
+class RicursiveRMSNorm(LlamaRMSNorm):
+    pass
 
 
 class RicursiveRotaryEmbedding(nn.Module):

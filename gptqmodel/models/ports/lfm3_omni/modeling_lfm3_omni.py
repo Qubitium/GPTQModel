@@ -54,7 +54,7 @@ from transformers.utils.deprecation import deprecate_kwarg
 from transformers.utils.import_utils import is_tracing
 
 from gptqmodel_torch.activations import ACT2FN
-from gptqmodel_torch.nn import rms_norm_with_float32_gain
+from gptqmodel_torch.llama_layers import Float32GainRMSNorm
 
 from ..model_entry import TypedPreTrainedModel
 from ..native.lfm2.modeling_lfm2 import Lfm2Model
@@ -201,15 +201,8 @@ class Lfm3OmniLiveTranscriptionOutput(ModelOutput):
     state: Lfm3OmniLiveTranscriptionState | None = None
 
 
-class Lfm3OmniRMSNorm(nn.Module):
-    def __init__(self, hidden_size, eps: float = 1e-6) -> None:
-        super().__init__()
-        self.weight = nn.Parameter(torch.ones(hidden_size))
-        self.variance_epsilon = eps
-
-    def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
-        # The heads were trained with a norm that scales in fp32 and rounds once, not weight * bf16(x) like the backbone.
-        return rms_norm_with_float32_gain(hidden_states, self.weight, self.variance_epsilon)
+class Lfm3OmniRMSNorm(Float32GainRMSNorm):
+    pass
 
 
 class Lfm3OmniCodebookEmbedding(nn.Module):
