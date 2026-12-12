@@ -9,8 +9,9 @@ from transformers import GenerationMixin
 from ..model_entry import TypedPreTrainedModel
 from ..native.qwen3_moe.modeling_qwen3_moe import Qwen3MoeForCausalLM
 from ..native.qwen3_next.modeling_qwen3_next import Qwen3NextForCausalLM
+from ..visual_embedding import VisualEmbedding
 from .configuration_ovis2_6 import Ovis2_6_Moe_Config, Ovis2_6_Next_Config
-from .vision import INDICATOR_IDS, VISUAL_ATOM_ID, Siglip2NavitModel, VisualEmbedding, VisualTokenizer
+from .vision import INDICATOR_IDS, VISUAL_ATOM_ID, Siglip2NavitModel, VisualTokenizer
 
 
 class Ovis2_6_MoeForCausalLM(TypedPreTrainedModel, GenerationMixin):

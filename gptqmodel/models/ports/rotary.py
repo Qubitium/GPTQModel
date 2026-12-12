@@ -158,3 +158,22 @@ class BatchedRotaryForward:
             cos = phase.cos() * self.attention_scaling
             sin = phase.sin() * self.attention_scaling
         return cos.to(dtype=x.dtype), sin.to(dtype=x.dtype)
+
+
+class VisionRotaryEmbedding(nn.Module):
+    """Outer-product rotary table for vision patch positions.
+
+    Vision towers rotate patch coordinates rather than token positions, so the
+    caller passes a patch count and receives the ``[seqlen, dim / 2]`` table.
+    """
+
+    def __init__(self, dim, theta=10000.0):
+        super().__init__()
+        self.dim = dim
+        self.theta = theta
+        inv_freq = 1.0 / (theta ** (torch.arange(0, dim, 2, dtype=torch.float) / dim))
+        self.register_buffer("inv_freq", inv_freq, persistent=False)
+
+    def forward(self, seqlen):
+        seq = torch.arange(seqlen, device=self.inv_freq.device, dtype=self.inv_freq.dtype)
+        return torch.outer(seq, self.inv_freq)

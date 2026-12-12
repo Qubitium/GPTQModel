@@ -9,7 +9,7 @@ from typing import List, Optional, Tuple
 import numpy as np
 import PIL.Image
 import torch
-from torch import Tensor, nn
+from torch import nn
 from torch.nn import functional as F
 from transformers import initialization as init
 from transformers.modeling_layers import GradientCheckpointingLayer
@@ -25,6 +25,7 @@ from gptqmodel_torch.visual_tokens import OVIS2_VISUAL_ATOM_ID as VISUAL_ATOM_ID
 
 from ..model_entry import TypedPreTrainedModel
 from ..native.siglip.image_processing_pil_siglip import SiglipImageProcessorPil
+from ..rotary import VisionRotaryEmbedding
 from .configuration_ovis2_5 import Siglip2NavitConfig
 
 
@@ -36,20 +37,6 @@ VIDEO_PLACEHOLDER_ID = -201
 
 
 # copied from qwen2.5-vl
-class VisionRotaryEmbedding(nn.Module):
-    def __init__(self, dim: int, theta: float = 10000.0) -> None:
-        super().__init__()
-        self.dim = dim
-        self.theta = theta
-        inv_freq = 1.0 / (theta ** (torch.arange(0, dim, 2, dtype=torch.float) / dim))
-        self.register_buffer("inv_freq", inv_freq, persistent=False)
-
-    def forward(self, seqlen: int) -> torch.Tensor:
-        seq = torch.arange(seqlen, device=self.inv_freq.device, dtype=self.inv_freq.dtype)
-        freqs = torch.outer(seq, self.inv_freq)
-        return freqs
-
-
 class Siglip2VisionEmbeddings(nn.Module):
     def __init__(self, config: Siglip2NavitConfig):
         super().__init__()
@@ -454,18 +441,6 @@ class Siglip2NavitModel(Siglip2PreTrainedModel):
         **kwargs,
     ) -> BaseModelOutputWithNoAttention:
         return self.vision_model(pixel_values=pixel_values, grid_thws=grid_thws)
-
-class VisualEmbedding(torch.nn.Embedding):
-    """
-    A visual embedding layer that can handle both discrete token IDs (long) and continuous
-    soft-token probabilities (float).
-    """
-
-    def forward(self, visual_tokens: Tensor) -> Tensor:
-        if visual_tokens.dtype in [torch.int8, torch.int16, torch.int32, torch.int64, torch.long]:
-            return super().forward(visual_tokens)
-        # Handle soft tokens (probabilities) by matrix multiplication with the embedding weight
-        return torch.matmul(visual_tokens, self.weight)
 
 
 class VisualTokenizer(torch.nn.Module):
