@@ -377,6 +377,9 @@ buffer, scaling, or phase plumbing.
 - `reset_frequencies()` rebuilds the nonpersistent buffers after meta-device
   loading and is called from `_init_weights`. Do not write a family-specific
   reset loop.
+- `VisionRotaryEmbedding` is the vision-tower shape: it owns only the
+  `[seqlen, dim / 2]` outer-product table for patch coordinates and takes
+  `(dim, theta)` rather than a config. Vision towers never restate it.
 - The config field is `rope_parameters`, keyed by layer type for the pattern
   shape and flat for the single shape, with `rope_type` and `rope_theta` in
   each entry.
@@ -421,6 +424,11 @@ buffer, scaling, or phase plumbing.
 | `speech_tokens` | Token IDs for the talker's codec prompt and stopping rules. |
 | `modality_projector` | A learned projection between a non-text tower and the text tower. Qualify source and target when a model has more than one. |
 | `image_token_id`, `video_token_id`, `audio_token_id` | Modality placeholder IDs in the token sequence. Use `vision_start_token_id` and `vision_end_token_id` for delimiters. |
+
+Shared vision helpers live in one place: `VisionRotaryEmbedding` in
+`gptqmodel/models/ports/rotary.py` and `VisualEmbedding` in
+`gptqmodel/models/ports/visual_embedding.py`. A tower imports them instead of
+restating the class.
 
 ## Review and amendments
 

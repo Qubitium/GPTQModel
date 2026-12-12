@@ -46,6 +46,7 @@ from ..model_entry import TypedPreTrainedModel
 from ..native.decoder_rotary import BatchedRotaryForward
 from ..native.qwen2.configuration_qwen2 import Qwen2Config
 from ..native.qwen2.modeling_qwen2 import Qwen2Model
+from ..rotary import VisionRotaryEmbedding
 from .configuration_mimo_v2 import MiMoV2Config
 
 
@@ -551,18 +552,6 @@ def _apply_rotary_pos_emb_vision(
     return q_embed.to(orig_q_dtype), k_embed.to(orig_k_dtype)
 
 
-class MiMoVisionRotaryEmbedding(nn.Module):
-    def __init__(self, dim: int, theta: float = 10000.0) -> None:
-        super().__init__()
-        self.dim, self.theta = dim, theta
-        inv_freq = 1.0 / (theta ** (torch.arange(0, dim, 2, dtype=torch.float) / dim))
-        self.register_buffer("inv_freq", inv_freq, persistent=False)
-
-    def forward(self, seqlen: int) -> torch.Tensor:
-        seq = torch.arange(seqlen, device=self.inv_freq.device, dtype=self.inv_freq.dtype)
-        return torch.outer(seq, self.inv_freq)
-
-
 class MiMoVisionPatchEmbed(nn.Module):
     def __init__(
         self, patch_size: int = 16, temporal_patch_size: int = 2, in_channels: int = 3, embed_dim: int = 1280
@@ -759,7 +748,7 @@ class MiMoVisionTransformer(nn.Module):
             embed_dim=hidden_size,
         )
 
-        self.rotary_pos_emb = MiMoVisionRotaryEmbedding(head_dim // 2)
+        self.rotary_pos_emb = VisionRotaryEmbedding(head_dim // 2)
 
         self.blocks = nn.ModuleList(
             [
@@ -988,7 +977,7 @@ class MiMoV2PreTrainedModel(TypedPreTrainedModel):
             init.zeros_(module.attention_sink_bias)
         elif isinstance(module, MiMoVisionAttention) and module.sinks is not None:
             init.zeros_(module.sinks)
-        elif isinstance(module, MiMoVisionRotaryEmbedding):
+        elif isinstance(module, VisionRotaryEmbedding):
             inv = 1.0 / (module.theta ** (torch.arange(0, module.dim, 2, dtype=torch.float32,
                                                      device=module.inv_freq.device) / module.dim))
             init.copy_(module.inv_freq, inv)

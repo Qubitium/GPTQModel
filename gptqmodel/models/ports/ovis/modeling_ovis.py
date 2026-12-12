@@ -16,6 +16,7 @@ from ..native.gemma2.modeling_gemma2 import Gemma2ForCausalLM
 from ..native.llama.modeling_llama import LlamaForCausalLM
 from ..native.qwen2.modeling_qwen2 import Qwen2ForCausalLM
 from ..native.siglip.modeling_siglip import SiglipVisionModel
+from ..visual_embedding import VisualEmbedding
 from .configuration_ovis import IGNORE_ID, IMAGE_ATOM_ID, IMAGE_INDICATOR_IDS, IMAGE_TOKEN_ID, OvisConfig
 from .processing_ovis import (
     ConversationFormatter,
@@ -24,11 +25,6 @@ from .processing_ovis import (
     image_processor_for_config,
     process_image,
 )
-
-
-class VisualEmbedding(nn.Embedding):
-    def forward(self, tokens):
-        return super().forward(tokens) if not tokens.is_floating_point() else tokens @ self.weight
 
 
 class VisualTokenizer(nn.Module):

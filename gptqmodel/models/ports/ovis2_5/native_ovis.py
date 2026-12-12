@@ -18,13 +18,13 @@ from ..configuration import ModelingConfig
 from ..native.auto import NativePreTrainedModel
 from ..native.qwen3.configuration_qwen3 import Qwen3Config
 from ..native.qwen3.modeling_qwen3 import Qwen3Model
+from ..rotary import VisionRotaryEmbedding
 from .configuration_ovis2_5 import Siglip2NavitConfig
 from .vision_ovis2_5 import (
     PackedVisionEncoder,
     Siglip2Attention,
     Siglip2EncoderLayer,
     Siglip2VisionEmbeddings,
-    VisionRotaryEmbedding,
 )
 
 
