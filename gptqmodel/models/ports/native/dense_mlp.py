@@ -22,3 +22,11 @@ class DenseDecoderMLP(ActivatedGatedMLP):
     def __init__(self, config):
         super().__init__(config.hidden_size, config.intermediate_size, config.hidden_act, bias=False)
         self.config = config
+
+
+class BiasedDecoderMLP(ActivatedGatedMLP):
+    """Decoder MLP whose projection bias follows ``config.mlp_bias``."""
+
+    def __init__(self, config):
+        super().__init__(config.hidden_size, config.intermediate_size, config.hidden_act, bias=config.mlp_bias)
+        self.config = config

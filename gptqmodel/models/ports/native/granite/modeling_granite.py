@@ -14,7 +14,6 @@ from transformers.utils.deprecation import deprecate_kwarg
 from transformers.utils.generic import can_return_tuple, merge_with_config_defaults
 from transformers.utils.output_capturing import capture_outputs
 
-from gptqmodel_torch.activations import ACT2FN
 from gptqmodel_torch.attention import eager_grouped_attention as eager_attention_forward
 from gptqmodel_torch.attention import repeat_kv as repeat_kv
 from gptqmodel_torch.llama_layers import LlamaRMSNorm
@@ -23,6 +22,7 @@ from gptqmodel_torch.nn import rotate_half as rotate_half
 
 from ..auto import NativePreTrainedModel
 from ..decoder_rotary import DecoderRotaryEmbedding
+from ..dense_mlp import BiasedDecoderMLP
 from .configuration_granite import GraniteConfig
 
 
@@ -73,20 +73,8 @@ class GraniteRMSNorm(LlamaRMSNorm):
     pass
 
 
-class GraniteMLP(nn.Module):
-    def __init__(self, config):
-        super().__init__()
-        self.config = config
-        self.hidden_size = config.hidden_size
-        self.intermediate_size = config.intermediate_size
-        self.gate = nn.Linear(self.hidden_size, self.intermediate_size, bias=config.mlp_bias)
-        self.up = nn.Linear(self.hidden_size, self.intermediate_size, bias=config.mlp_bias)
-        self.down = nn.Linear(self.intermediate_size, self.hidden_size, bias=config.mlp_bias)
-        self.act_fn = ACT2FN[config.hidden_act]
-
-    def forward(self, x):
-        gate = self.act_fn(self.gate(x))
-        return self.down(gate * self.up(x))
+class GraniteMLP(BiasedDecoderMLP):
+    pass
 
 
 class GraniteDecoderLayer(GradientCheckpointingLayer):

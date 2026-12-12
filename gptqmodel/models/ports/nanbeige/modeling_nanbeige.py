@@ -28,7 +28,6 @@ from transformers.utils.deprecation import deprecate_kwarg
 from transformers.utils.generic import merge_with_config_defaults
 from transformers.utils.output_capturing import OutputRecorder, capture_outputs
 
-from gptqmodel_torch.activations import ACT2FN
 from gptqmodel_torch.attention import expand_grouped_kv as repeat_kv
 from gptqmodel_torch.llama_layers import LlamaRMSNorm
 from gptqmodel_torch.nn import apply_midpoint_rotary_pos_emb as apply_rotary_pos_emb
@@ -36,6 +35,7 @@ from gptqmodel_torch.nn import rotate_at_midpoint as rotate_half  # noqa: F401
 
 from ...dispatch import is_dispatch_cache
 from ..model_entry import TypedPreTrainedModel
+from ..native.dense_mlp import BiasedDecoderMLP
 from .configuration_nanbeige import NanbeigeConfig
 
 
@@ -761,19 +761,8 @@ class NanbeigeDynamicNTKScalingRotaryEmbedding(NanbeigeRotaryEmbedding):
         return super().forward(x, position_ids, inv_freq=inv_freq)
 
 
-class NanbeigeMLP(nn.Module):
-    def __init__(self, config):
-        super().__init__()
-        self.config = config
-        self.hidden_size = config.hidden_size
-        self.intermediate_size = config.intermediate_size
-        self.gate = nn.Linear(self.hidden_size, self.intermediate_size, bias=config.mlp_bias)
-        self.up = nn.Linear(self.hidden_size, self.intermediate_size, bias=config.mlp_bias)
-        self.down = nn.Linear(self.intermediate_size, self.hidden_size, bias=config.mlp_bias)
-        self.act_fn = ACT2FN[config.hidden_act]
-
-    def forward(self, x):
-        return self.down(self.act_fn(self.gate(x)) * self.up(x))
+class NanbeigeMLP(BiasedDecoderMLP):
+    pass
 
 
 class NanbeigeAttention(nn.Module):

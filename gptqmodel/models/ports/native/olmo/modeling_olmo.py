@@ -9,7 +9,6 @@ from transformers.modeling_layers import GenericForSequenceClassification, Gradi
 from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
 from transformers.utils.deprecation import deprecate_kwarg
 
-from gptqmodel_torch.activations import ACT2FN
 from gptqmodel_torch.attention import eager_grouped_attention as eager_attention_forward
 from gptqmodel_torch.attention import repeat_kv as repeat_kv
 from gptqmodel_torch.nn import apply_rotary_pos_emb as apply_rotary_pos_emb
@@ -19,6 +18,7 @@ from ...rotary import RotaryEmbedding
 from ..auto import NativePreTrainedModel
 from ..causal_lm_forward import IndexedCausalLMForward
 from ..decoder_forward import CacheAliasPreNormForward, DenseDecoderForward
+from ..dense_mlp import DenseDecoderMLP
 from .configuration_olmo import OlmoConfig
 
 
@@ -31,20 +31,8 @@ class OlmoLayerNorm(nn.Module):
         return F.layer_norm(hidden_states.float(), self.normalized_shape).to(hidden_states.dtype)
 
 
-class OlmoMLP(nn.Module):
-    def __init__(self, config):
-        super().__init__()
-        self.config = config
-        self.hidden_size = config.hidden_size
-        self.intermediate_size = config.intermediate_size
-        self.gate = nn.Linear(self.hidden_size, self.intermediate_size, bias=False)
-        self.up = nn.Linear(self.hidden_size, self.intermediate_size, bias=False)
-        self.down = nn.Linear(self.intermediate_size, self.hidden_size, bias=False)
-        self.act_fn = ACT2FN[config.hidden_act]
-
-    def forward(self, x):
-        gate = self.act_fn(self.gate(x))
-        return self.down(gate * self.up(x))
+class OlmoMLP(DenseDecoderMLP):
+    pass
 
 
 class OlmoRotaryEmbedding(RotaryEmbedding):
