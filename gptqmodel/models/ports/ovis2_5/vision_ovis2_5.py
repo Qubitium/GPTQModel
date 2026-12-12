@@ -17,6 +17,7 @@ from transformers.modeling_outputs import BaseModelOutputWithNoAttention
 from transformers.utils import can_return_tuple
 
 from gptqmodel_torch.activations import ACT2FN
+from gptqmodel_torch.llama_layers import TwoProjectionMLP
 from gptqmodel_torch.nn import apply_vision_midpoint_rotary as apply_rotary_pos_emb_vision
 from gptqmodel_torch.nn import rotate_at_midpoint as rotate_half  # noqa: F401
 from gptqmodel_torch.visual_tokens import OVIS2_INDICATOR_IDS as INDICATOR_IDS
@@ -198,19 +199,11 @@ class Siglip2Attention(nn.Module):
         attn_output = self.out(attn_output)
         return attn_output, weights
 
-class Siglip2MLP(nn.Module):
+class Siglip2MLP(TwoProjectionMLP):
     def __init__(self, config):
-        super().__init__()
+        super().__init__(config.hidden_size, config.intermediate_size, bias=True, linear=nn.Linear)
         self.config = config
-        self.activation_fn = ACT2FN[config.hidden_act]
-        self.up = nn.Linear(config.hidden_size, config.intermediate_size)
-        self.down = nn.Linear(config.intermediate_size, config.hidden_size)
-
-    def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
-        hidden_states = self.up(hidden_states)
-        hidden_states = self.activation_fn(hidden_states)
-        hidden_states = self.down(hidden_states)
-        return hidden_states
+        self.act_fn = ACT2FN[config.hidden_act]
 
 
 class Siglip2EncoderLayer(GradientCheckpointingLayer):
