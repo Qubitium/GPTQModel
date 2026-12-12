@@ -37,8 +37,8 @@ from transformers.utils.output_capturing import capture_outputs
 from gptqmodel_torch.activations import ACT2FN
 from gptqmodel_torch.attention import expand_grouped_kv as repeat_kv
 from gptqmodel_torch.attention_keys import FUSED_PROJECTION_ALIASES
+from gptqmodel_torch.llama_layers import Float32GainRMSNorm
 from gptqmodel_torch.model_nodes import describe_text_model, inherit_module_node
-from gptqmodel_torch.nn import rms_norm_with_float32_gain
 from gptqmodel_torch.nn import rotate_at_midpoint as rotate_half
 
 from ...dispatch import is_dispatch_cache
@@ -121,17 +121,8 @@ def eager_attention_forward(
     return attn_output, attn_weights
 
 
-class Spark2_5RMSNorm(nn.Module):
-    def __init__(self, hidden_size, eps=1e-6):
-        super().__init__()
-        self.weight = nn.Parameter(torch.ones(hidden_size))
-        self.variance_epsilon = eps
-
-    def forward(self, hidden_states):
-        return rms_norm_with_float32_gain(hidden_states, self.weight.float(), self.variance_epsilon)
-
-    def extra_repr(self):
-        return f"{tuple(self.weight.shape)}, eps={self.variance_epsilon}"
+class Spark2_5RMSNorm(Float32GainRMSNorm):
+    pass
 
 
 class Spark2_5MLP(nn.Module):

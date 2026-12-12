@@ -23,8 +23,9 @@ from transformers.utils.deprecation import deprecate_kwarg
 from transformers.utils.generic import is_flash_attention_requested, maybe_autocast, merge_with_config_defaults
 from transformers.utils.output_capturing import capture_outputs
 
+from gptqmodel_torch.llama_layers import Float32GainRMSNorm
 from gptqmodel_torch.nn import apply_rotary_pos_emb as apply_split_rotary
-from gptqmodel_torch.nn import inverse_rms, rms_norm_with_float32_gain
+from gptqmodel_torch.nn import inverse_rms
 
 from ..model_entry import TypedPreTrainedModel
 from ..native.deepseek_v3.modeling_deepseek_v3 import (
@@ -36,20 +37,8 @@ from ..native.deepseek_v3.modeling_deepseek_v3 import (
 from .configuration_xing4_0 import Xing4_0Config
 
 
-class Xing4_0RMSNorm(nn.Module):
-    def __init__(self, hidden_size, eps: float = 1e-6) -> None:
-        """
-        Xing4_0RMSNorm is equivalent to T5LayerNorm
-        """
-        super().__init__()
-        self.weight = nn.Parameter(torch.ones(hidden_size))
-        self.variance_epsilon = eps
-
-    def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
-        return rms_norm_with_float32_gain(hidden_states, self.weight, self.variance_epsilon)
-
-    def extra_repr(self):
-        return f"{tuple(self.weight.shape)}, eps={self.variance_epsilon}"
+class Xing4_0RMSNorm(Float32GainRMSNorm):
+    pass
 
 
 class Xing4_0UnweightedRMSNorm(nn.Module):
