@@ -36,8 +36,6 @@ from transformers.generation.logits_process import (
 )
 from transformers.generation.streamers import BaseStreamer
 from transformers.masking_utils import (
-    create_causal_mask,
-    create_recurrent_attention_mask,
     create_sliding_window_causal_mask,
 )
 from transformers.modeling_outputs import BaseModelOutputWithPast, CausalLMOutputWithPast
@@ -59,7 +57,7 @@ from gptqmodel_torch.llama_layers import Float32GainRMSNorm
 from ..model_entry import TypedPreTrainedModel
 from ..native.lfm2.modeling_lfm2 import Lfm2Model
 from .configuration_lfm3_omni import Lfm3OmniConfig, Lfm3OmniEncoderConfig, normalize_speech_generation
-from .modeling_lfm3 import Lfm3Model
+from .modeling_lfm3 import Lfm3Model, create_masks_by_layer_type
 from .modeling_lfm3_vl import Lfm3VlVisionModel
 
 
@@ -272,38 +270,6 @@ class Lfm3OmniDepthDecoder(nn.Module):
             is_causal=False,
             use_cache=False,
         ).last_hidden_state
-
-
-def create_masks_by_layer_type(
-    config: PreTrainedConfig,
-    inputs_embeds: torch.Tensor,
-    attention_mask: torch.Tensor | None,
-    past_key_values: Cache | None,
-    position_ids: torch.Tensor | None = None,
-) -> dict:
-    """The cache sizes each mask from the layer it is asked about, and the generic mask utilities ask about the first
-    non-sliding layer, which for a leading `conv` layer redirects to the first attention layer of any type: name the
-    first layer of each mask's own type instead."""
-    config = config.get_text_config()
-    mask_kwargs = {
-        "config": config,
-        "inputs_embeds": inputs_embeds,
-        "attention_mask": attention_mask,
-        "past_key_values": past_key_values,
-        "position_ids": position_ids,
-    }
-    layer_types, causal_mask_mapping = config.layer_types, {}
-    if "full_attention" in layer_types:
-        layer_idx = layer_types.index("full_attention")
-        causal_mask_mapping["full_attention"] = create_causal_mask(**mask_kwargs, layer_idx=layer_idx)
-    if "sliding_attention" in layer_types:
-        layer_idx = layer_types.index("sliding_attention")
-        causal_mask_mapping["sliding_attention"] = create_sliding_window_causal_mask(
-            **mask_kwargs, layer_idx=layer_idx
-        )
-    if "conv" in layer_types:
-        causal_mask_mapping["conv"] = create_recurrent_attention_mask(**mask_kwargs)
-    return causal_mask_mapping
 
 
 @auto_docstring
