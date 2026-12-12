@@ -18,7 +18,7 @@ from transformers.generation import LogitsProcessor, LogitsProcessorList
 from transformers.modeling_outputs import BaseModelOutputWithPast, CausalLMOutputWithPast
 from transformers.utils.deprecation import deprecate_kwarg
 
-from gptqmodel_torch.nn import rms_norm
+from gptqmodel_torch.llama_layers import LlamaRMSNorm
 
 from ...dispatch import is_dispatch_cache
 from ..model_entry import TypedPreTrainedModel
@@ -61,14 +61,8 @@ class QWenLegacyCache(tuple):
         return obj
 
 
-class RMSNorm(nn.Module):
-    def __init__(self, dim, eps=1e-6):
-        super().__init__()
-        self.weight = nn.Parameter(torch.ones(dim))
-        self.eps = eps
-
-    def forward(self, hidden_states):
-        return rms_norm(hidden_states, self.eps) * self.weight
+class RMSNorm(LlamaRMSNorm):
+    pass
 
 
 def apply_rotary_pos_emb(tensor, positions, alpha, config):

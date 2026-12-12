@@ -40,8 +40,8 @@ from transformers.utils.output_capturing import capture_outputs
 from gptqmodel_torch.activations import ACT2FN
 from gptqmodel_torch.attention import expand_grouped_kv as repeat_kv  # noqa: F401
 from gptqmodel_torch.attention import expanded_eager_attention as eager_attention_forward
+from gptqmodel_torch.llama_layers import LlamaRMSNorm
 from gptqmodel_torch.nn import apply_rotary_pos_emb as apply_rotary_pos_emb
-from gptqmodel_torch.nn import rms_norm
 from gptqmodel_torch.nn import rotate_half as rotate_half
 
 from ..inkling2_loop.conversion import CheckpointRename
@@ -60,14 +60,8 @@ if get_checkpoint_conversion_mapping("internlm2") is None:
     register_checkpoint_conversion_mapping("internlm2", _CHECKPOINT_CONVERSION_MAPPING)
 
 
-class InternLM2RMSNorm(nn.Module):
-    def __init__(self, hidden_size, eps=1e-6):
-        super().__init__()
-        self.weight = nn.Parameter(torch.ones(hidden_size))
-        self.variance_epsilon = eps
-
-    def forward(self, hidden_states):
-        return self.weight * rms_norm(hidden_states, self.variance_epsilon)
+class InternLM2RMSNorm(LlamaRMSNorm):
+    pass
 
 
 class InternLM2RotaryEmbedding(nn.Module):

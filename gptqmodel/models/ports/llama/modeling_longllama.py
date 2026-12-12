@@ -36,6 +36,7 @@ from transformers.utils.generic import merge_with_config_defaults
 from transformers.utils.output_capturing import OutputRecorder, capture_outputs
 
 from gptqmodel_torch.activations import ACT2FN
+from gptqmodel_torch.llama_layers import Float32GainRMSNorm
 from gptqmodel_torch.nn import rotate_at_midpoint as rotate_half
 
 from ...dispatch import is_dispatch_cache
@@ -47,17 +48,8 @@ from .longllama_utils import LongLlamaMemCache, LongLlamaMemConfig, mem_apply_up
 logger = logging.get_logger(__name__)
 
 
-class LongLlamaRMSNorm(nn.Module):
-    def __init__(self, hidden_size, eps=1e-06):
-        super().__init__()
-        self.weight = nn.Parameter(torch.ones(hidden_size))
-        self.variance_epsilon = eps
-
-    def forward(self, hidden_states):
-        input_dtype = hidden_states.dtype
-        variance = hidden_states.to(torch.float32).pow(2).mean(-1, keepdim=True)
-        hidden_states = hidden_states * torch.rsqrt(variance + self.variance_epsilon)
-        return (self.weight * hidden_states).to(input_dtype)
+class LongLlamaRMSNorm(Float32GainRMSNorm):
+    pass
 
 
 class LongLlamaRotaryEmbedding(torch.nn.Module):
